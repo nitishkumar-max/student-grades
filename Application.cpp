@@ -6,12 +6,16 @@
 #include "InputUtils.h"
 #include "Person.h"
 #include "StudentFile.h"
+#include "Splitter.h"
 #include "StudentProcessor.h"
 #include "TablePrinter.h"
 #include "Timer.h"
 #include "Version.h"
 
+#include <algorithm>
+#include <cctype>
 #include <iostream>
+#include <iterator>
 #include <new>
 #include <sstream>
 #include <string>
@@ -58,6 +62,23 @@ SortKey askSortKey() {
         case 2: return SortKey::Surname;
         default: return SortKey::FinalGrade;
     }
+}
+
+SplitStrategy askStrategy() {
+    std::cout << "\nHow should the students be divided into passed / failed?\n";
+    for (int i = 1; i <= kStrategyCount; ++i)
+        std::cout << "  " << i << " - " << describe(static_cast<SplitStrategy>(i)) << "\n";
+    return static_cast<SplitStrategy>(readInt(std::cin, "Your choice: ", 1, kStrategyCount));
+}
+
+// Lower-case copy of a string without spaces (std::remove_copy + std::transform),
+// so that "Name12 Surname12", "name12surname12" and "NAME12  SURNAME12" compare equal.
+std::string searchKey(const std::string& text) {
+    std::string key;
+    std::remove_copy(text.begin(), text.end(), std::back_inserter(key), ' ');
+    std::transform(key.begin(), key.end(), key.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return key;
 }
 
 void enterByHand(StudentContainer& students, GradeMethod method, bool randomGrades) {
@@ -110,7 +131,9 @@ void Application::printMenu() const {
               << "  4 - Read from a file (e.g. Students.txt), sort and show\n"
               << "  5 - Generate the five test files (1 000 ... 10 000 000 students)\n"
               << "  6 - Read a file, sort, split into passed/failed, save two files (timed)\n"
-              << "  7 - Speed test: option 6 on all five test files\n"
+              << "  7 - Speed test: option 6 on all five test files (one strategy)\n"
+              << "  8 - Speed test: all five test files with every strategy\n"
+              << "  9 - Find students by name in a file\n"
               << "  0 - Exit\n";
 }
 
@@ -120,13 +143,15 @@ int Application::run() {
               << "Final = 0.4 * homework (average or median) + 0.6 * exam\n";
     while (true) {
         printMenu();
-        int mode = readInt(std::cin, "Your choice: ", 0, 7);
+        int mode = readInt(std::cin, "Your choice: ", 0, 9);
         if (mode == 0) return 0;
         try {
             if (mode <= 4)      classicFlow(mode);
             else if (mode == 5) generateTestFiles();
             else if (mode == 6) processFile();
-            else                speedTest();
+            else if (mode == 7) speedTest();
+            else if (mode == 8) speedTestAll();
+            else                findStudents();
         } catch (const InputEnded&) {
             throw;                                  // handled in main()
         } catch (const std::bad_alloc&) {
@@ -219,12 +244,13 @@ void Application::generateTestFiles() {
 void Application::processFile() {
     GradeMethod method = askSingleMethod();
     SortKey key = askSortKey();
+    SplitStrategy strategy = askStrategy();
     while (true) {
         std::string path = askFileName("\nFile name [students1000.txt] (0 = back to menu): ",
                                        StudentFileGenerator::fileNameFor(1000));
         if (path == "0") return;
         try {
-            Benchmark::printDetails(std::cout, Benchmark::run(path, method, key));
+            Benchmark::printDetails(std::cout, Benchmark::run(path, method, key, strategy));
             return;
         } catch (const FileOpenError& e) {
             std::cout << e.what() << "\n";          // ask for another file name
@@ -235,12 +261,13 @@ void Application::processFile() {
 void Application::speedTest() {
     GradeMethod method = askSingleMethod();
     SortKey key = askSortKey();
+    SplitStrategy strategy = askStrategy();
     std::vector<PipelineResult> results;
     for (std::size_t count : kTestSizes) {
         std::string path = StudentFileGenerator::fileNameFor(count);
         std::cout << "\nProcessing " << path << " ..." << std::endl;
         try {
-            results.push_back(Benchmark::run(path, method, key));
+            results.push_back(Benchmark::run(path, method, key, strategy));
             Benchmark::printDetails(std::cout, results.back());
         } catch (const FileOpenError&) {
             std::cout << "  File not found - generate the test files first (menu option 5).\n";
@@ -249,4 +276,85 @@ void Application::speedTest() {
         }
     }
     if (!results.empty()) Benchmark::printTable(std::cout, results, method, key);
+}
+
+void Application::speedTestAll() {
+    GradeMethod method = askSingleMethod();
+    SortKey key = askSortKey();
+    std::vector<PipelineResult> results;
+    for (std::size_t count : kTestSizes) {
+        std::string path = StudentFileGenerator::fileNameFor(count);
+        for (int i = 1; i <= kStrategyCount; ++i) {
+            auto strategy = static_cast<SplitStrategy>(i);
+            std::cout << "Processing " << path << " with \"" << toString(strategy) << "\" ..."
+                      << std::endl;
+            try {
+                results.push_back(Benchmark::run(path, method, key, strategy));
+            } catch (const FileOpenError&) {
+                std::cout << "  File not found - generate the test files first (menu option 5).\n";
+                break;
+            } catch (const std::bad_alloc&) {
+                std::cout << "  Not enough memory - skipped.\n";
+            }
+        }
+    }
+    if (!results.empty()) Benchmark::printTable(std::cout, results, method, key);
+}
+
+// Reads a file and looks students up by name with std::find_if (exact name
+// and surname) and std::search (any part of "name surname").
+void Application::findStudents() {
+    StudentContainer students;
+    while (true) {
+        std::string path = askFileName("\nFile name [Students.txt] (0 = back to menu): ",
+                                       "Students.txt");
+        if (path == "0") return;
+        try {
+            StudentFile::read(path, students, GradeMethod::Both);
+            break;
+        } catch (const FileOpenError& e) {
+            std::cout << e.what() << "\n";
+        }
+    }
+    std::cout << "Read " << students.size() << " students.\n";
+
+    while (true) {
+        std::string query = readLine(std::cin, "\nName and/or surname, or part of it (empty = back): ");
+        std::string key = searchKey(query);
+        if (key.empty()) return;
+
+        // Exact match: split the query at the first space with std::find.
+        auto space = std::find(query.begin(), query.end(), ' ');
+        std::string first = searchKey(std::string(query.begin(), space));
+        std::string second = searchKey(std::string(space, query.end()));
+        auto exact = std::find_if(students.begin(), students.end(), [&](const Person& p) {
+            return searchKey(p.name()) == first && searchKey(p.surname()) == second;
+        });
+        if (exact != students.end()) {
+            std::cout << "Found:\n";
+            StudentContainer one{*exact};
+            TablePrinter::print(std::cout, one, GradeMethod::Both);
+            continue;
+        }
+
+        // Otherwise: every student whose "namesurname" contains the query.
+        auto contains = [&](const Person& p) {
+            std::string full = searchKey(p.name() + p.surname());
+            return std::search(full.begin(), full.end(), key.begin(), key.end()) != full.end();
+        };
+        StudentContainer found;
+        const std::size_t limit = 20;
+        for (auto it = std::find_if(students.begin(), students.end(), contains);
+             it != students.end() && found.size() < limit;
+             it = std::find_if(std::next(it), students.end(), contains))
+            found.push_back(*it);
+        if (found.empty()) {
+            std::cout << "No student matches \"" << query << "\".\n";
+            continue;
+        }
+        std::cout << "Students containing \"" << query << "\"";
+        if (found.size() == limit) std::cout << " (first " << limit << ")";
+        std::cout << ":\n";
+        TablePrinter::print(std::cout, found, GradeMethod::Both);
+    }
 }

@@ -1,6 +1,6 @@
 #ifndef VERSION_H
 #define VERSION_H
 
-inline constexpr const char* kVersion = "v0.25";
+inline constexpr const char* kVersion = "v1.0";
 
 #endif

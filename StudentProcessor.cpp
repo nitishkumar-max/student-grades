@@ -1,7 +1,6 @@
 #include "StudentProcessor.h"
 #include "StringUtils.h"
 
-#include <utility>
 
 const char* toString(SortKey key) {
     switch (key) {
@@ -47,13 +46,4 @@ void StudentProcessor::sort(StudentContainer& students, SortKey key, GradeMethod
             });
             break;
     }
-}
-
-void StudentProcessor::split(StudentContainer& all, StudentContainer& passed,
-                             StudentContainer& failed, GradeMethod method) {
-    for (Person& p : all) {
-        if (isPassed(p, method)) passed.push_back(std::move(p));
-        else                     failed.push_back(std::move(p));
-    }
-    releaseStudents(all);
 }

@@ -12,7 +12,9 @@ private:
     void classicFlow(int mode);      // modes 1-4: enter/generate/read, sort, show
     void generateTestFiles();        // mode 5
     void processFile();              // mode 6
-    void speedTest();                // mode 7
+    void speedTest();                // mode 7: one strategy, five files
+    void speedTestAll();             // mode 8: every strategy, five files
+    void findStudents();             // mode 9
 };
 
 #endif

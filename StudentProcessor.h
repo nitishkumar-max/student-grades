@@ -9,7 +9,7 @@ enum class SortKey { Name, Surname, FinalGrade };
 const char* toString(SortKey key);
 const char* toString(GradeMethod method);
 
-// Sorting and splitting of a student container.
+// Sorting of a student container (splitting is done by Splitter).
 class StudentProcessor {
 public:
     // A student with a final grade below this is "failed", otherwise "passed".
@@ -20,11 +20,6 @@ public:
     }
 
     static void sort(StudentContainer& students, SortKey key, GradeMethod method);
-
-    // Moves every student of `all` into `passed` or `failed` (keeping the
-    // order) and releases `all`.
-    static void split(StudentContainer& all, StudentContainer& passed,
-                      StudentContainer& failed, GradeMethod method);
 };
 
 #endif

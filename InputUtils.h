@@ -3,6 +3,7 @@
 
 #include "Exceptions.h"
 
+#include <algorithm>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -10,13 +11,13 @@
 // Small helpers for safe console input.
 
 // Reads one full line from `is`, shows `prompt` first (when not empty) and
-// strips a trailing '\r' (files saved on Windows).
+// removes every '\r' (files saved on Windows).
 // Throws InputEnded when there is nothing more to read.
 inline std::string readLine(std::istream& is, const std::string& prompt = "") {
     if (!prompt.empty()) std::cout << prompt;
     std::string line;
     if (!std::getline(is, line)) throw InputEnded();
-    if (!line.empty() && line.back() == '\r') line.pop_back();
+    line.erase(std::remove(line.begin(), line.end(), '\r'), line.end());
     return line;
 }
 

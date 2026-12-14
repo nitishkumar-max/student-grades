@@ -3,7 +3,7 @@
 CXX      ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -pedantic
 SOURCES  := main.cpp Application.cpp Benchmark.cpp FileGenerator.cpp Person.cpp \
-            StringUtils.cpp StudentFile.cpp StudentProcessor.cpp TablePrinter.cpp
+            StringUtils.cpp StudentFile.cpp Splitter.cpp StudentProcessor.cpp TablePrinter.cpp
 HEADERS  := $(wildcard *.h)
 
 DEFS_vector :=

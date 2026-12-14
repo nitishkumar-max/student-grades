@@ -1,13 +1,14 @@
 #include "TablePrinter.h"
 
 #include <algorithm>
+#include <iterator>
 #include <string>
 
 void TablePrinter::print(std::ostream& os, const StudentContainer& students, GradeMethod method) {
     Person::format.method = method;
     fitColumns(students);
     printHeader(os);
-    for (const Person& p : students) os << p << '\n';
+    std::copy(students.begin(), students.end(), std::ostream_iterator<Person>(os, "\n"));
 }
 
 // Makes the name/surname columns wide enough for the longest value.

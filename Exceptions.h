@@ -41,6 +41,16 @@ public:
         : StudentException("File \"" + path + "\" contains no valid student records.") {}
 };
 
+// The hand-written strategy 2 loop was stopped because it took too long
+// (erasing students one by one from a std::vector is O(n^2)).
+class SplitTooSlow : public StudentException {
+public:
+    explicit SplitTooSlow(double seconds)
+        : StudentException("Splitting was stopped after " +
+                           std::to_string(static_cast<int>(seconds)) +
+                           " s: erasing students one by one is too slow for this container.") {}
+};
+
 // The keyboard input ended (Ctrl+D / Ctrl+Z, closed pipe).
 class InputEnded : public StudentException {
 public:

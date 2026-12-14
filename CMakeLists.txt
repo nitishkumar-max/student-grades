@@ -9,7 +9,7 @@ endif()
 
 set(SOURCES
     main.cpp Application.cpp Benchmark.cpp FileGenerator.cpp Person.cpp
-    StringUtils.cpp StudentFile.cpp StudentProcessor.cpp TablePrinter.cpp)
+    StringUtils.cpp StudentFile.cpp Splitter.cpp StudentProcessor.cpp TablePrinter.cpp)
 
 # The same sources, built three times with a different container.
 add_executable(student_grades_vector ${SOURCES})

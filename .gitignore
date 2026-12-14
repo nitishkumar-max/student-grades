@@ -1,13 +1,36 @@
 # Build outputs
+build/
+cmake-build-*/
 student_grades
-student_grades.exe
+student_grades_vector
+student_grades_list
+student_grades_deque
+*.exe
 *.o
 *.obj
-build/
+*.pdb
+*.ilk
+
+# CMake files created in the source folder
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+
+# IDE and editor files
+.vs/
+.vscode/
+.idea/
+*.sln
+*.vcxproj*
+*.user
+*.suo
+*.swp
+.DS_Store
+Thumbs.db
 
 # Large generated data sets and program output
 students[0-9]*.txt
 results*.txt
 *_passed.txt
 *_failed.txt
-student_grades_*
